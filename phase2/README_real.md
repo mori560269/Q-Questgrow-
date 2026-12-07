@@ -63,6 +63,38 @@ python real_qubo_improve.py    # 列をまとめた QUBO
 python real_alloc.py           # 車の分け方
 ```
 
+## 任意のテストケースで試す（`solve_case.py`, `cases.py`）
+
+```bash
+cd phase2
+python solve_case.py ../data/phase2_cases/S00_配布サンプル.json                  # 既定: 厳密解法・反復局所探索・列の集合分割 QUBO, 各 30 秒
+python solve_case.py 自分のケース.json --methods exact,ils,qubo,lnsqubo --budget 20
+python solve_case.py ../data/phase2_cases/ --methods exact,qubo --budget 10      # フォルダ内の全ケース → results/cases/summary.csv（正解との差つき）
+AMPLIFY_TOKEN=... python solve_case.py ケース.json --methods exact,amplify       # Amplify AE
+python cases.py                                                                  # テストケースと正解（expected.json）を作り直す
+```
+
+- ケースは **配布形式**（`disconnected_sensors`・`drone_bases[].num_vehicles`）でも **渡辺さんのアプリの形式**（`comm_down_sensors`・`drone_bases[].vehicles`）でも読める。書いていない条件は配布サンプルの値。存在しないセンサー・区間・拠点はエラーで知らせる。
+- シナリオの条件（最大飛行時間・ドローンの速さ・滞空・**通信半径**・**往復距離の上限**・充電時間と回数・離陸準備・車の速さ・予備バッテリー）は **すべて計算に使う**（`real.apply_params`）。通信半径 r > 0 のときは, センサーの r 手前で滞空すればよいとして飛行時間を計算する（1 基の飛行では正確, 2 基以上では近似）。
+- 出力: `results/cases/<scenario_id>/` に `result.json`（各手法の結果, 最良の計画の車ごとの予定表, 各センサーの回復時刻）, `map.png`, `gantt.png`。
+- 生成済みのケースは `data/phase2_cases/`（配布サンプル, 系統 A〜E × 4 問, 境界のケース 13 問）。`expected.json` に厳密解法の答え（回復可能数・対応不能とその理由・回復数・最適な完了時刻・下界）。Colab の 10 節でも試せる。
+
+| 境界のケース | 内容 |
+|---|---|
+| E01 最小 | 通信断 1 基, 通行止めなし |
+| E02 通信断なし | 何もしなくてよい |
+| E03 全基対応不能 | 5 基の周り 5.5 km の道路がすべて通行止め |
+| E04 拠点の孤立 | 北東町役場につながる道路がすべて通行止め（2 台が動けない） |
+| E05 予備バッテリーが必要 | 車 1 台で 7 基（予備で 9 回まで飛べる） |
+| E06 回り切れない | E05 で予備なし（5 回しか飛べない） |
+| E07 高速道路の全面通行止め | サンプル + 高速道路とランプがすべて通行止め |
+| E08 全県被災 | 86 基すべてが通信断（全部は回れない, 大規模） |
+| E09 低速 | 車の速さが半分 |
+| E10 通信半径 500 m | センサーの真上まで行かなくてよい |
+| E11 長時間飛行 | 最大飛行 35 分（往復 20 km の上限が効く, 2 基を回る飛行が出る） |
+| E12 充電と準備が短い | 充電 15 分, 離陸準備 0 分 |
+| E13 車が多い | B 系統の 1 問で車が倍（16 台） |
+
 ## 解き方（`real.py`, `exact.py`, `lns.py`）
 
 | 種類 | 手法 | 中身 |

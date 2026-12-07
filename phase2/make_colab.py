@@ -28,7 +28,7 @@ md("""
 | 6 | QUBO を **Amplify AE** で解く（任意・トークンが必要）. 6-2 は大きい問題で neal と比べる | 約 1 分 + 6-2 は約 10 分 |
 | 7 | 条件を変えて解き直す（車の台数・速さ・充電・予備バッテリー） | 約 20 秒 |
 | 8 | 災害を作って解く（同等〜より複雑な 5 系統） | 約 1 分 |
-| 9 | 保存済みの大規模実験（51 問）の結果 | 数秒 |
+| 9 | 保存済みの大規模実験（51 問）の結果 | 数秒 |\n| 10 | **任意のテストケースで試す**（生成済みのケースと正解・自分の JSON のアップロード） | 約 1 分 |
 
 式は `phase2/FORMULATION_real.md`, 結果のまとめは `phase2/README_real.md`。
 """)
@@ -337,6 +337,48 @@ print("8 台の分け方（完了時刻の平均が早い順, 上位 8）")
 A = json.load(open("results/real_alloc_summary.json"))["summary"]
 display(pd.DataFrame([dict(県庁=r["配分"]["県庁"], 西南市役所=r["配分"]["西南市役所"], 北東町役場=r["配分"]["北東町役場"],
                            完了時刻_平均=r["完了時刻_平均"], 完了時刻_最悪=r["完了時刻_最悪"]) for r in A[:8]]))
+''')
+
+md("""
+## 10. 任意のテストケースで試す
+
+`data/phase2_cases/` に生成済みのテストケース（配布サンプル・系統 A〜E・境界のケース 13 問）と, 厳密解法で求めた正解（`expected.json`）があります。
+自分で作ったシナリオ JSON をアップロードして解くこともできます（配布形式でも, 渡辺さんのアプリの形式でもよい）。
+
+| 境界のケース | 確かめること |
+|---|---|
+| E01 最小 / E02 通信断なし | 1 基・0 基でも動くか |
+| E03 全基対応不能 / E04 拠点の孤立 | 通行止めで行けないセンサー・動けない車の扱い |
+| E05 予備バッテリーが必要 / E06 回り切れない | 予備バッテリーの割当と, 回復数の最大化 |
+| E07 高速道路の全面通行止め / E09 低速 | 道路の条件 |
+| E08 全県被災 | 86 基すべてが通信断（大規模・全部は回れない） |
+| E10 通信半径 500 m / E11 長時間飛行 / E12 充電と準備が短い | ドローン・ドックの条件（2 基を回る飛行が出るケースもある） |
+| E13 車が多い | 16 台 |
+""")
+code(r'''
+import glob
+from cases import load_case
+from solve_case import solve_case
+
+CASE = "data/phase2_cases/E05_予備バッテリーが必要.json"   # ← 試したいケース. UPLOAD = True なら自分のファイル
+UPLOAD = False
+METHODS = "exact,ils,qubo"     # greedy, ils, exact, lns, qubo, slot, lnsqubo, amplify（amplify は 6 節でトークンを入れてから）
+BUDGET = 20
+
+print("用意されているケース:", ", ".join(os.path.basename(f)[:-5] for f in sorted(glob.glob("data/phase2_cases/*.json")) if "expected" not in f))
+if UPLOAD:
+    from google.colab import files
+    up = files.upload()
+    CASE = list(up.keys())[0]
+sc_case = load_case(CASE, rw)
+res_case = solve_case(sc_case, METHODS, BUDGET, out="colab_out/case", rw=rw,
+                      token=(token if "amplify" in METHODS else None))
+exp = json.load(open("data/phase2_cases/expected.json")).get(sc_case["scenario_id"])
+if exp:
+    print(f'正解（厳密解法）: 回復 {exp["回復数"]} 基 / 完了 {exp["完了時刻"]} 分 / 最適を証明: {exp["最適を証明"]}')
+if os.path.exists("colab_out/case/map.png"):
+    display(Image("colab_out/case/map.png", width=650)); display(Image("colab_out/case/gantt.png", width=800))
+pd.DataFrame(res_case["結果"])
 ''')
 
 nb = nbf.v4.new_notebook()

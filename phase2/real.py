@@ -60,12 +60,45 @@ class RealWorld:
         self.world = dict(sensors=[dict(id=s, x=float(x), y=float(y)) for s, (x, y) in zip(self.sensor_ids, self.sensor_xy)])
 
 
+def scenario_params(sc):
+    """シナリオに書かれた条件（なければ配布サンプルの値）"""
+    dr, dk, fl = sc.get("drone", {}), sc.get("dock", {}), sc.get("fleet", {})
+    return dict(
+        FLIGHT_MIN=float(dr.get("max_flight_time_min", 15)),
+        HOVER_MIN=float(dr.get("on_station_time_min", 3)),
+        DRONE_M_PER_MIN=float(dr.get("cruise_speed_kmh", 40)) * 1000.0 / 60.0,
+        MAX_TRIP_M=float(dr.get("max_round_trip_km", 1e9)) * 1000.0,
+        COMM_R=float(dr.get("comm_radius_m", 0.0)),
+        CHARGE_MIN=float(dk.get("charge_time_min", 30)),
+        BASE_CHARGES=int(dk.get("internal_charges", 4)),
+        SPARE_CHARGES=int(dk.get("charges_per_spare_battery", 4)),
+        SPARES=int(fl.get("total_spare_batteries", 1)),
+    )
+
+
+_PARAM_NAMES = ("FLIGHT_MIN", "HOVER_MIN", "DRONE_M_PER_MIN", "CHARGE_MIN", "BASE_CHARGES", "SPARE_CHARGES")
+
+
+def apply_params(sc):
+    """シナリオの条件を, 定数として読み込んでいる全モジュール（model・solvers・qubo_bisect・real など）に反映する.
+    1 つのプロセスで同時に扱うシナリオは 1 つ, という前提（RealInstance を作るたびに呼ばれる）"""
+    import sys as _sys
+    P = scenario_params(sc)
+    for mod in list(_sys.modules.values()):
+        if getattr(mod, "__file__", None) and os.path.dirname(os.path.abspath(mod.__file__)) == HERE:
+            for k in _PARAM_NAMES:
+                if hasattr(mod, k):
+                    setattr(mod, k, P[k])
+    return P
+
+
 class RealInstance(model.Instance):
     """シナリオ（通行止め・通信断・車・予備バッテリー）から, model.Instance と同じ形の問題を作る"""
 
     def __init__(self, rw, sc, trucks=None, spares_left=None, closed=None, targets=None):
         self.rw, self.sc = rw, sc
         self.world = rw.world
+        self.P = P = apply_params(sc)
         speed = sc["vehicle"]["speed_kmh"]
         self.setup = float(sc["vehicle"].get("launch_setup_time_min", 0.0))
         launchable = tuple(sc["vehicle"].get("launchable_highways", LAUNCHABLE))
@@ -90,19 +123,23 @@ class RealInstance(model.Instance):
                 for _ in range(b["num_vehicles"]):
                     trucks.append(Truck(k, b["name"], rw.nid[b["node_id"]])); k += 1
         self.trucks = trucks
-        self.spares_left = sc["fleet"]["total_spare_batteries"] if spares_left is None else spares_left
+        self.spares_left = P["SPARES"] if spares_left is None else spares_left
         tg = sc["disconnected_sensors"] if targets is None else targets
         self.targets = [rw.sensor_ids.index(s) for s in tg]
         self.target_ids = list(tg)
         self.sxy = rw.sensor_xy[self.targets].reshape(-1, 2)
 
         starts = sorted({t.node for t in trucks})
+        if not starts:
+            raise ValueError("車が 1 台もありません（drone_bases の台数を確認してください）")
         D0 = dijkstra(self.G, indices=starts)
         self.drive_raw = {s: D0[i] for i, s in enumerate(starts)}
         self.drive_from = {s: D0[i] + self.setup for i, s in enumerate(starts)}     # 走行 + 離陸準備
         reach = np.min(np.array([D0[i] for i in range(len(starts))]), axis=0) < np.inf
 
-        R1 = (FLIGHT_MIN - HOVER_MIN) * DRONE_M_PER_MIN / 2
+        # 1 基だけ往復するときに届く距離（通信半径の分だけ手前で止まれる. 往復距離の上限も守る）
+        R1 = min((P["FLIGHT_MIN"] - P["HOVER_MIN"]) * P["DRONE_M_PER_MIN"] / 2, P["MAX_TRIP_M"] / 2) + P["COMM_R"]
+        self.R1 = R1
         dist = np.hypot(rw.nodes[:, None, 0] - self.sxy[None, :, 0], rw.nodes[:, None, 1] - self.sxy[None, :, 1]) \
             if len(self.targets) else np.zeros((n, 0))
         self.dist = dist
@@ -115,7 +152,7 @@ class RealInstance(model.Instance):
         self.unreach_reason = {}
         for j in self.unreachable:
             geo = ((dist[:, j] <= R1) & can_launch).any()
-            self.unreach_reason[self.target_ids[j]] = "通行止めで届く離陸地点に行けない" if geo else "一般道から 4 km を超える"
+            self.unreach_reason[self.target_ids[j]] = "通行止めで届く離陸地点に行けない" if geo else f"一般道から {R1 / 1000:.1f} km を超える"
 
         self._enumerate_flights(dist, R1, starts)
         self.launch = sorted({f["node"] for f in self.flights})
@@ -126,22 +163,31 @@ class RealInstance(model.Instance):
             self.drive_ll = {}
 
     def _enumerate_flights(self, dist, R1, starts):
-        """離陸地点 v から, 通信断センサー 1〜3 基を最短の順で回って v に戻る飛行（15 分以内）"""
+        """離陸地点 v から, 通信断センサー 1〜3 基を最短の順で回って v に戻る飛行（最大飛行時間・往復距離の上限以内）.
+        通信半径 r > 0 なら, 各センサーの r 手前で滞空すればよいとして, センサーに接する区間を r ずつ短くする
+        （1 基の飛行では正確, 2 基以上では近似）"""
+        P = self.P
         nodes = self.nodes
+        r = P["COMM_R"]
         flights = {}
         for v in self.launch_all:
-            cand = [j for j in self.recoverable if dist[v, j] <= FLIGHT_MIN * DRONE_M_PER_MIN / 2]
+            cand = [j for j in self.recoverable if dist[v, j] <= P["FLIGHT_MIN"] * P["DRONE_M_PER_MIN"] / 2 + r]
             for k in range(1, MAX_PER_FLIGHT + 1):
                 for comb in itertools.combinations(cand, k):
                     best = None
                     for perm in itertools.permutations(comb):
-                        P = [nodes[v]] + [self.sxy[j] for j in perm] + [nodes[v]]
-                        legs = [float(np.hypot(*(P[i + 1] - P[i]))) for i in range(len(P) - 1)]
-                        tt = sum(legs) / DRONE_M_PER_MIN + HOVER_MIN * k
-                        if tt <= FLIGHT_MIN + 1e-9 and (best is None or tt < best[0]):
+                        Pts = [nodes[v]] + [self.sxy[j] for j in perm] + [nodes[v]]
+                        legs = []
+                        for i in range(len(Pts) - 1):
+                            cut = r * ((i > 0) + (i < len(Pts) - 2))          # 両端のうちセンサー側の数 × r
+                            legs.append(max(0.0, float(np.hypot(*(Pts[i + 1] - Pts[i]))) - cut))
+                        if sum(legs) > P["MAX_TRIP_M"] + 1e-6:
+                            continue
+                        tt = sum(legs) / P["DRONE_M_PER_MIN"] + P["HOVER_MIN"] * k
+                        if tt <= P["FLIGHT_MIN"] + 1e-9 and (best is None or tt < best[0]):
                             off, acc = [], 0.0
                             for i, j in enumerate(perm):
-                                acc += legs[i] / DRONE_M_PER_MIN + HOVER_MIN
+                                acc += legs[i] / P["DRONE_M_PER_MIN"] + P["HOVER_MIN"]
                                 off.append(acc)
                             best = (tt, perm, off)
                     if best is not None:
