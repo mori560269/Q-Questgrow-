@@ -15,6 +15,7 @@ phase2/solve_case.py : 任意のテストケース（災害シナリオ JSON）�
     greedy   貪欲法 + 局所探索                  ils      反復局所探索
     exact    厳密解法（列挙 + 集合分割 MILP, 最適を証明）
     lns      LNS（部分問題を列の MILP）          qubo     列の集合分割 QUBO（CPU の焼きなまし, 列をまとめる）
+    vrp      配送計画問題（一般化 VRP）として OR-Tools で解く（vrp.py）
     slot     時間枠の判定 QUBO（焼きなまし）     lnsqubo  LNS（部分問題を列の QUBO）
     amplify  列の集合分割 QUBO を Amplify AE で（環境変数 AMPLIFY_TOKEN が必要）
 
@@ -52,6 +53,9 @@ def run_method(name, I, budget, seed=0, token=None):
         return ils(I, budget, seed), {}
     if name == "exact":
         return solve_exact(I, start=ils(I, min(5.0, budget * 0.2), seed), time_limit=budget)
+    if name == "vrp":
+        from vrp import solve_vrp
+        return solve_vrp(I, budget, seed)
     if name == "lns":
         return lns(I, budget, seed, "colmilp", k_trucks=4), {}
     if name == "lnsqubo":
@@ -67,7 +71,8 @@ def run_method(name, I, budget, seed=0, token=None):
 
 
 LABEL = dict(greedy="貪欲法 + 局所探索", ils="反復局所探索", exact="厳密解法", lns="LNS（MILP）", qubo="列の集合分割 QUBO（焼きなまし）",
-             slot="時間枠の判定 QUBO", lnsqubo="LNS（QUBO）", amplify="列の集合分割 QUBO（Amplify AE）")
+             slot="時間枠の判定 QUBO", lnsqubo="LNS（QUBO）", amplify="列の集合分割 QUBO（Amplify AE）",
+             vrp="配送計画（OR-Tools, 一般化 VRP）")
 
 
 def solve_case(sc, methods=DEFAULT, budget=30.0, out=None, rw=None, token=None, draw=True, quiet=False):
@@ -134,7 +139,7 @@ def solve_case(sc, methods=DEFAULT, budget=30.0, out=None, rw=None, token=None, 
 def main():
     ap = argparse.ArgumentParser(description="任意のテストケース（災害シナリオ JSON）を解く")
     ap.add_argument("path", help="ケースの JSON ファイル, またはケースの入ったフォルダ")
-    ap.add_argument("--methods", default=DEFAULT, help=f"手法（カンマ区切り, 既定 {DEFAULT}）: greedy,ils,exact,lns,qubo,slot,lnsqubo,amplify")
+    ap.add_argument("--methods", default=DEFAULT, help=f"手法（カンマ区切り, 既定 {DEFAULT}）: greedy,ils,exact,lns,qubo,slot,lnsqubo,amplify,vrp")
     ap.add_argument("--budget", type=float, default=30.0, help="1 手法あたりの計算時間 [秒]（既定 30）")
     ap.add_argument("--out", default=None, help="出力フォルダ（既定 results/cases/<scenario_id>）")
     ap.add_argument("--no-figures", action="store_true", help="地図と行動の図を作らない")
