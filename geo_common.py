@@ -24,6 +24,11 @@ geo_common.py : アップロードされた「新緑県」データで動くド�
 【スコア】 (両手法を同じ物差しで評価)
   score = (1/8) Σ_m (1/3) [ min(1,cov_m/req_cov) + min(1,A_m/req_a) + min(1,B_m/req_b) ]
   1.0 で全市町村の全要求を満たす.
+
+【森下変更済み】（元のファイルからの変更点）
+  - 2026-10-12: data_transformed.json の場所を, 環境変数 GEO_DATA_PATH で変えられるようにした.
+    指定がなければ リポジトリの data/ → カレントディレクトリ の順に探す（「森下変更済み」と書いた箇所）.
+    それ以外は元のまま.
 """
 import json
 import os
@@ -42,12 +47,14 @@ _jp = [f for f in ["Noto Sans CJK JP", "IPAexGothic", "IPAGothic", "Hiragino San
 plt.rcParams["font.family"] = _jp + ["DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
+# 森下変更済み（2026-10-12）: データの場所を探す処理を追加（ここから）
 # 環境変数 GEO_DATA_PATH で上書き可. 無ければ リポジトリの data/ → カレントディレクトリ の順に探す
 _here = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.environ.get("GEO_DATA_PATH") or next(
     (p for p in (os.path.join(_here, "data", "data_transformed.json"), "data_transformed.json")
      if os.path.exists(p)),
     os.path.join(_here, "data", "data_transformed.json"))
+# 森下変更済み（ここまで）
 
 # ------------------------------------------------------------------ 設定
 GRID_KM = 10.0      # セル一辺 [km]
