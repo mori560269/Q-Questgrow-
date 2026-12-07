@@ -171,15 +171,26 @@ def answer(rw, sc, time_limit=120.0):
     I = RealInstance(rw, sc)
     t0 = time.time()
     lb = I.lower_bound() if I.recoverable else 0.0
+    cap = None
     if I.recoverable:
+        import solvers as S
+        from lns import lns
         st = ils(I, 5.0, 0)
         p, info = solve_exact(I, start=st, time_limit=time_limit)
         e = I.evaluate(p)
+        if not info.get("optimal"):
+            # 最適を証明できなかったときは, LNS（部分問題を厳密解法で）で 60 秒さらに詰める
+            q = lns(I, 60.0, 0, "colmilp", k_trucks=4, start=p)
+            eq = I.evaluate(q)
+            if (-eq["recovered"], eq["makespan"]) < (-e["recovered"], e["makespan"]):
+                p, e = q, eq
+        if all(len(f["sensors"]) == 1 for f in I.flights):
+            cap = I.evaluate(S.coverage_start(I))["recovered"]      # 台数と充電回数から決まる回復数の上限（最大流）
     else:
         info, e = dict(optimal=True), dict(recovered=0, makespan=0.0, rec_time={})
     rt = list(e["rec_time"].values())
     return dict(通信断=len(I.targets), 回復可能=len(I.recoverable), 対応不能=[I.target_ids[j] for j in I.unreachable],
-                対応不能の理由=I.unreach_reason, 回復数=e["recovered"], 完了時刻=round(e["makespan"], 3),
+                対応不能の理由=I.unreach_reason, 回復数=e["recovered"], 回復数の上限=cap, 完了時刻=round(e["makespan"], 3),
                 平均回復時刻=round(float(np.mean(rt)), 3) if rt else None,
                 最適を証明=bool(info.get("optimal")) and e["recovered"] == len(I.recoverable),
                 下界=None if not np.isfinite(lb) else round(lb, 3), 全基回復が可能=bool(np.isfinite(lb)),
@@ -195,7 +206,8 @@ def main():
     for c in cases:
         sc = normalize_scenario(c, rw)
         json.dump(sc, open(os.path.join(CASE_DIR, f"{sc['scenario_id']}.json"), "w"), ensure_ascii=False, indent=1)
-        if sc["scenario_id"] not in expected:
+        if sc["scenario_id"] not in expected or not expected[sc["scenario_id"]].get("最適を証明") \
+                or "回復数の上限" not in expected[sc["scenario_id"]]:
             expected[sc["scenario_id"]] = dict(題=sc["title"], **answer(rw, sc))
             json.dump(expected, open(exp_path, "w"), ensure_ascii=False, indent=1)
         r = expected[sc["scenario_id"]]

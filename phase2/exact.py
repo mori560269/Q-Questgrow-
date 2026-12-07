@@ -80,6 +80,35 @@ def reduce_columns(I, cols):
     return list(best.values())
 
 
+def _solve_full_from(I, J, start, e0, LB, t0, time_limit, reduce, log):
+    """全基を回る計画を, 上限 UB = 下界 × 1.5, × 1.3, … と広げながら列挙 + MILP で探す（見つかれば最適値まで二分探索）"""
+    UB = LB * 1.5
+    while time.time() - t0 < time_limit * 0.8:
+        cols, truncated = enumerate_columns(I, UB, time_limit=max(1.0, (time_limit - (time.time() - t0)) * 0.5))
+        if reduce:
+            cols = reduce_columns(I, cols)
+        classes = truck_classes(I)
+        cols = cols + [(ci, (), 0.0, False) for ci in range(len(classes))]
+        if log:
+            log(dict(全基を探す上限=round(UB, 1), 列=len(cols), 打ち切り=truncated))
+        ch = _milp_feasible(I, cols, classes, UB, J, time_limit=max(1.0, time_limit - (time.time() - t0)))
+        if ch is not None:
+            # 全基を回る計画が見つかった. それを初期解にして, 通常の手順（上限 = その完了時刻）で最適値まで詰める
+            plan = {t.tid: [] for t in I.trucks}
+            free = {ci: [t.tid for t in g] for ci, g in enumerate(classes)}
+            for i in ch:
+                ci, comb, m, _ = cols[i]
+                if comb:
+                    plan[free[ci].pop(0)] = list(comb)
+            e = I.evaluate(plan)
+            if e["recovered"] == len(J) and e["feasible"]:
+                return solve_exact(I, start=plan, time_limit=max(1.0, time_limit - (time.time() - t0)), log=log, reduce=reduce)
+            return None
+        if truncated:
+            return None
+        UB *= 1.3
+    return None
+
 def _milp_feasible(I, cols, classes, T, J, maximize_cover=False, time_limit=60.0):
     idx = [i for i, c in enumerate(cols) if c[2] <= T + 1e-9]
     n = len(idx)
@@ -123,6 +152,20 @@ def solve_exact(I, UB=None, start=None, time_limit=600.0, log=None, reduce=False
     e0 = I.evaluate(start)
     full = e0["recovered"] == len(J) and e0["feasible"]
     UB = e0["makespan"] if UB is None else UB
+    LB0 = I.lower_bound()
+    if not full:
+        # 初期解が全基を回れていない: 回復数が最大になる割当（最大流）から局所探索した解の方が良ければ, それを初期解にする
+        cov = S.local_search(I, S.coverage_start(I), min(10.0, time_limit * 0.1))
+        ec = I.evaluate(cov)
+        if (-ec["recovered"], 0 if ec["feasible"] else 1, ec["makespan"]) < (-e0["recovered"], 0 if e0["feasible"] else 1, e0["makespan"]):
+            start, e0 = cov, ec
+            full = e0["recovered"] == len(J) and e0["feasible"]
+            UB = e0["makespan"]
+    if not full and np.isfinite(LB0):
+        # 初期解は全基を回れていないが, 下界が有限なので全基を回る計画はある. 上限を下界の 1.5 倍から広げながら探す
+        res = _solve_full_from(I, J, start, e0, LB0, t0, time_limit, reduce, log)
+        if res is not None:
+            return res
     if not full:
         # 全基は回復できない: 回復数を増やす列は今の完了時刻より遅く終わるかもしれないので, 上限を 1.3 倍にゆるめる
         # （このときは厳密ではない. 結果は optimal=False）
@@ -176,7 +219,7 @@ def solve_exact(I, UB=None, start=None, time_limit=600.0, log=None, reduce=False
             best = ch
     plan = to_plan(best) if best is not None else start
     e = I.evaluate(plan)
-    if e["recovered"] < len(J) or e["makespan"] > e0["makespan"] + 1e-6:
+    if (-e["recovered"], e["makespan"]) > (-e0["recovered"], e0["makespan"] + 1e-6):
         plan, e = start, e0
     done = time.time() - t0 < time_limit and not truncated
     return plan, dict(optimal=bool(done), makespan=round(e["makespan"], 3), cols=len(cols),

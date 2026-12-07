@@ -48,6 +48,11 @@ def ils(I, budget, seed=0, start=None, ev=None):
     rng = np.random.default_rng(seed)
     ev = ev or S.Evaluator(I)
     plan = start if start is not None else S.greedy(I, ev, deadline=t_end)
+    if start is None and ev.key(plan)[0] > -len(I.recoverable):
+        # 貪欲法で全基を回れないときは, 回復数が最大になる割当（最大流）から始める
+        cov = S.coverage_start(I)
+        if ev.key(cov) < ev.key(plan):
+            plan = cov
     if time.time() < t_end:
         plan = S.local_search(I, plan, max(0.0, t_end - time.time()), ev)
     best, bkey = plan, ev.key(plan)

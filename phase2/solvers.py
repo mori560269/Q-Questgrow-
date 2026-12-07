@@ -412,3 +412,50 @@ def solve_qubo(I, backend="neal", token=None, num_reads=20, num_sweeps=2000, tim
             best = (k, plan, exact)
     info.update(raw_exact_cover=best[2], ae_timed_out=timed_out)
     return best[1], time.time() - t0, info
+
+
+def coverage_start(I):
+    """回復できる数が最大になる割当を最大流で作り, 計画にする（局所探索・厳密解法の初期解）.
+    ネットワーク: 始点 → センサー（容量 1）→ そのセンサーに届く飛行を持つ車 → 終点（予備なしの飛行回数）
+                  車 → 予備のハブ（容量 = 予備で増える回数）→ 終点（容量 = 予備で増える回数 × 予備の数）
+    1 回の飛行で 1 基だけ回る場合に正確（2 基以上を回る飛行があるときは, 1 基の飛行だけを使う）.
+    各車には, 割り当てたセンサーごとに「拠点からの走行 + 飛行」が最短の飛行を選ぶ"""
+    import scipy.sparse as sp
+    from scipy.sparse.csgraph import maximum_flow
+    J = list(I.recoverable)
+    T = I.trucks
+    if not J:
+        return {t.tid: [] for t in T}
+    best = {}                                   # (センサー, 車) → 最良の 1 基の飛行
+    for fi, f in enumerate(I.flights):
+        if len(f["sensors"]) != 1:
+            continue
+        j = f["sensors"][0]
+        for ti, tr in enumerate(T):
+            d = I.drive_from[tr.node][f["node"]]
+            if np.isfinite(d):
+                c = d + f["dur"]
+                if (j, ti) not in best or c < best[j, ti][0]:
+                    best[j, ti] = (c, fi)
+    nJ, nT = len(J), len(T)
+    src, hub, sink = 0, 1 + nJ + nT, 2 + nJ + nT
+    extra = max(0, max((t.cap(True) - t.cap(False) for t in T), default=0))
+    r, c, w = [], [], []
+    for a, j in enumerate(J):
+        r.append(src); c.append(1 + a); w.append(1)
+        for ti in range(nT):
+            if (j, ti) in best:
+                r.append(1 + a); c.append(1 + nJ + ti); w.append(1)
+    for ti, tr in enumerate(T):
+        r.append(1 + nJ + ti); c.append(sink); w.append(max(0, tr.cap(False)))
+        if extra and not tr.spare:
+            r.append(1 + nJ + ti); c.append(hub); w.append(tr.cap(True) - tr.cap(False))
+    r.append(hub); c.append(sink); w.append(extra * max(0, I.spares_left))
+    M = sp.csr_matrix((np.array(w, np.int32), (r, c)), shape=(sink + 1, sink + 1))
+    F = maximum_flow(M, src, sink).flow.tocoo()
+    plan = {t.tid: [] for t in T}
+    for a, b, v in zip(F.row, F.col, F.data):
+        if v > 0 and 1 <= a <= nJ and 1 + nJ <= b < 1 + nJ + nT:
+            j, ti = J[a - 1], b - 1 - nJ
+            plan[T[ti].tid].append(best[j, ti][1])
+    return plan
