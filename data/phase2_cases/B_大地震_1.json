@@ -1,0 +1,171 @@
+{
+ "scenario_id": "B_大地震_1",
+ "description": "B_大地震: 震源 [[-29664, 9000]]（m）",
+ "drone_bases": [
+  {
+   "facility_id": "B1",
+   "node_id": "N00164",
+   "name": "新緑県庁（災害対策本部）",
+   "num_vehicles": 4,
+   "vehicles": 4
+  },
+  {
+   "facility_id": "B2",
+   "node_id": "N00276",
+   "name": "西南市役所",
+   "num_vehicles": 2,
+   "vehicles": 2
+  },
+  {
+   "facility_id": "B3",
+   "node_id": "N00407",
+   "name": "北東町役場",
+   "num_vehicles": 2,
+   "vehicles": 2
+  }
+ ],
+ "disconnected_sensors": [
+  "P01_1",
+  "P01_2",
+  "P01_3",
+  "P01_4",
+  "P01_5",
+  "P01_6",
+  "P01_8",
+  "P01_9",
+  "P01_10",
+  "P03_8",
+  "P04_3",
+  "P04_4",
+  "P04_5",
+  "P04_7",
+  "P04_8",
+  "P06_4",
+  "P06_6",
+  "P06_7"
+ ],
+ "closed_segments": [
+  "S00030",
+  "S00203",
+  "S00279",
+  "S00453",
+  "S00457",
+  "S00462",
+  "S00465",
+  "S00466",
+  "S00467",
+  "S00468",
+  "S00470",
+  "S00471",
+  "S00472",
+  "S00473",
+  "S00474",
+  "S00478",
+  "S00479",
+  "S00481",
+  "S00485",
+  "S00491",
+  "S00498",
+  "S00555",
+  "S00559",
+  "S00560",
+  "S00561",
+  "S00564",
+  "S00565",
+  "S00566",
+  "S00567",
+  "S00675",
+  "S00676",
+  "S00677",
+  "S00680",
+  "S00681",
+  "S00682",
+  "S00686",
+  "S00689",
+  "S00691",
+  "S00695",
+  "S00868",
+  "S00870",
+  "S00872",
+  "S00882",
+  "S00884",
+  "S00885",
+  "S00887",
+  "S00888",
+  "S00899",
+  "S00902",
+  "S00903",
+  "S00907",
+  "S00908",
+  "S00909",
+  "S00915",
+  "S00918",
+  "S00919",
+  "S00924",
+  "S00927",
+  "S00941",
+  "S00942",
+  "S00948",
+  "S01183"
+ ],
+ "fleet": {
+  "drones_per_vehicle": 1,
+  "max_spare_batteries_per_vehicle": 1,
+  "total_spare_batteries": 1
+ },
+ "drone": {
+  "max_flight_time_min": 15,
+  "cruise_speed_kmh": 40,
+  "max_round_trip_km": 20,
+  "on_station_time_min": 3,
+  "comm_radius_m": 0
+ },
+ "dock": {
+  "charge_time_min": 30,
+  "internal_charges": 4,
+  "charges_per_spare_battery": 4,
+  "charge_while_moving": true
+ },
+ "vehicle": {
+  "speed_kmh": {
+   "motorway": 60,
+   "motorway_link": 30,
+   "trunk": 40,
+   "primary": 30,
+   "secondary": 20
+  },
+  "launch_setup_time_min": 10,
+  "launchable_highways": [
+   "trunk",
+   "primary",
+   "secondary"
+  ]
+ },
+ "epicenters": [
+  [
+   -29664.043362843207,
+   9000.265484022733
+  ]
+ ],
+ "title": "B_大地震: 震源 [[-29664, 9000]]（m）",
+ "comm_down_sensors": [
+  "P01_1",
+  "P01_2",
+  "P01_3",
+  "P01_4",
+  "P01_5",
+  "P01_6",
+  "P01_8",
+  "P01_9",
+  "P01_10",
+  "P03_8",
+  "P04_3",
+  "P04_4",
+  "P04_5",
+  "P04_7",
+  "P04_8",
+  "P06_4",
+  "P06_6",
+  "P06_7"
+ ]
+}

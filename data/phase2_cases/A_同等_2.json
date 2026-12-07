@@ -1,0 +1,139 @@
+{
+ "scenario_id": "A_同等_2",
+ "description": "A_同等: 震源 [[-12608, -5228]]（m）",
+ "drone_bases": [
+  {
+   "facility_id": "B1",
+   "node_id": "N00164",
+   "name": "新緑県庁（災害対策本部）",
+   "num_vehicles": 4,
+   "vehicles": 4
+  },
+  {
+   "facility_id": "B2",
+   "node_id": "N00276",
+   "name": "西南市役所",
+   "num_vehicles": 2,
+   "vehicles": 2
+  },
+  {
+   "facility_id": "B3",
+   "node_id": "N00407",
+   "name": "北東町役場",
+   "num_vehicles": 2,
+   "vehicles": 2
+  }
+ ],
+ "disconnected_sensors": [
+  "P01_1",
+  "P01_3",
+  "P01_4",
+  "P01_6",
+  "P01_7",
+  "P01_10",
+  "P02_4",
+  "P02_9",
+  "P03_8",
+  "P06_4",
+  "P06_7",
+  "P06_8"
+ ],
+ "closed_segments": [
+  "S00021",
+  "S00031",
+  "S00039",
+  "S00041",
+  "S00042",
+  "S00054",
+  "S00111",
+  "S00113",
+  "S00192",
+  "S00198",
+  "S00201",
+  "S00205",
+  "S00210",
+  "S00211",
+  "S00250",
+  "S00252",
+  "S00259",
+  "S00260",
+  "S00267",
+  "S00269",
+  "S00272",
+  "S00273",
+  "S00278",
+  "S00279",
+  "S00328",
+  "S00606",
+  "S00615",
+  "S00630",
+  "S00639",
+  "S00876",
+  "S00892",
+  "S00921",
+  "S00929",
+  "S00934",
+  "S00935",
+  "S00941",
+  "S00942",
+  "S01250",
+  "S01305",
+  "S01467",
+  "S01509",
+  "S01583"
+ ],
+ "fleet": {
+  "drones_per_vehicle": 1,
+  "max_spare_batteries_per_vehicle": 1,
+  "total_spare_batteries": 1
+ },
+ "drone": {
+  "max_flight_time_min": 15,
+  "cruise_speed_kmh": 40,
+  "max_round_trip_km": 20,
+  "on_station_time_min": 3,
+  "comm_radius_m": 0
+ },
+ "dock": {
+  "charge_time_min": 30,
+  "internal_charges": 4,
+  "charges_per_spare_battery": 4,
+  "charge_while_moving": true
+ },
+ "vehicle": {
+  "speed_kmh": {
+   "motorway": 60,
+   "motorway_link": 30,
+   "trunk": 40,
+   "primary": 30,
+   "secondary": 20
+  },
+  "launch_setup_time_min": 10,
+  "launchable_highways": [
+   "trunk",
+   "primary",
+   "secondary"
+  ]
+ },
+ "epicenters": [
+  [
+   -12608.444030656461,
+   -5228.495202559105
+  ]
+ ],
+ "title": "A_同等: 震源 [[-12608, -5228]]（m）",
+ "comm_down_sensors": [
+  "P01_1",
+  "P01_3",
+  "P01_4",
+  "P01_6",
+  "P01_7",
+  "P01_10",
+  "P02_4",
+  "P02_9",
+  "P03_8",
+  "P06_4",
+  "P06_7",
+  "P06_8"
+ ]
+}

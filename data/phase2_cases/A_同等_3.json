@@ -1,0 +1,133 @@
+{
+ "scenario_id": "A_同等_3",
+ "description": "A_同等: 震源 [[-24680, -7912]]（m）",
+ "drone_bases": [
+  {
+   "facility_id": "B1",
+   "node_id": "N00164",
+   "name": "新緑県庁（災害対策本部）",
+   "num_vehicles": 4,
+   "vehicles": 4
+  },
+  {
+   "facility_id": "B2",
+   "node_id": "N00276",
+   "name": "西南市役所",
+   "num_vehicles": 2,
+   "vehicles": 2
+  },
+  {
+   "facility_id": "B3",
+   "node_id": "N00407",
+   "name": "北東町役場",
+   "num_vehicles": 2,
+   "vehicles": 2
+  }
+ ],
+ "disconnected_sensors": [
+  "P01_1",
+  "P01_2",
+  "P01_3",
+  "P01_4",
+  "P01_5",
+  "P01_6",
+  "P01_7",
+  "P01_8",
+  "P03_2",
+  "P03_4",
+  "P03_6",
+  "P03_8",
+  "P06_7"
+ ],
+ "closed_segments": [
+  "S00014",
+  "S00021",
+  "S00040",
+  "S00198",
+  "S00271",
+  "S00273",
+  "S00279",
+  "S00282",
+  "S00284",
+  "S00286",
+  "S00492",
+  "S00551",
+  "S00560",
+  "S00564",
+  "S00565",
+  "S00566",
+  "S00608",
+  "S00623",
+  "S00640",
+  "S00641",
+  "S00663",
+  "S00676",
+  "S00875",
+  "S00879",
+  "S00880",
+  "S00888",
+  "S00891",
+  "S00894",
+  "S00910",
+  "S00940",
+  "S00941",
+  "S01049",
+  "S01075",
+  "S01462"
+ ],
+ "fleet": {
+  "drones_per_vehicle": 1,
+  "max_spare_batteries_per_vehicle": 1,
+  "total_spare_batteries": 1
+ },
+ "drone": {
+  "max_flight_time_min": 15,
+  "cruise_speed_kmh": 40,
+  "max_round_trip_km": 20,
+  "on_station_time_min": 3,
+  "comm_radius_m": 0
+ },
+ "dock": {
+  "charge_time_min": 30,
+  "internal_charges": 4,
+  "charges_per_spare_battery": 4,
+  "charge_while_moving": true
+ },
+ "vehicle": {
+  "speed_kmh": {
+   "motorway": 60,
+   "motorway_link": 30,
+   "trunk": 40,
+   "primary": 30,
+   "secondary": 20
+  },
+  "launch_setup_time_min": 10,
+  "launchable_highways": [
+   "trunk",
+   "primary",
+   "secondary"
+  ]
+ },
+ "epicenters": [
+  [
+   -24679.89560963116,
+   -7911.903913535098
+  ]
+ ],
+ "title": "A_同等: 震源 [[-24680, -7912]]（m）",
+ "comm_down_sensors": [
+  "P01_1",
+  "P01_2",
+  "P01_3",
+  "P01_4",
+  "P01_5",
+  "P01_6",
+  "P01_7",
+  "P01_8",
+  "P03_2",
+  "P03_4",
+  "P03_6",
+  "P03_8",
+  "P06_7"
+ ]
+}
