@@ -1,0 +1,80 @@
+{
+ "scenario_id": "E05_予備バッテリーが必要",
+ "description": "車は県庁の 1 台だけ, 県庁の近くの 7 基が通信断（予備を使えば 9 回まで飛べる）",
+ "drone_bases": [
+  {
+   "facility_id": "B1",
+   "node_id": "N00164",
+   "name": "新緑県庁（災害対策本部）",
+   "num_vehicles": 1,
+   "vehicles": 1
+  },
+  {
+   "facility_id": "B2",
+   "node_id": "N00276",
+   "name": "西南市役所",
+   "num_vehicles": 0,
+   "vehicles": 0
+  },
+  {
+   "facility_id": "B3",
+   "node_id": "N00407",
+   "name": "北東町役場",
+   "num_vehicles": 0,
+   "vehicles": 0
+  }
+ ],
+ "disconnected_sensors": [
+  "P06_2",
+  "P06_4",
+  "P06_1",
+  "P06_5",
+  "P06_6",
+  "P06_7",
+  "P06_9"
+ ],
+ "closed_segments": [],
+ "fleet": {
+  "drones_per_vehicle": 1,
+  "max_spare_batteries_per_vehicle": 1,
+  "total_spare_batteries": 1
+ },
+ "drone": {
+  "max_flight_time_min": 15,
+  "cruise_speed_kmh": 40,
+  "max_round_trip_km": 20,
+  "on_station_time_min": 3,
+  "comm_radius_m": 0
+ },
+ "dock": {
+  "charge_time_min": 30,
+  "internal_charges": 4,
+  "charges_per_spare_battery": 4,
+  "charge_while_moving": true
+ },
+ "vehicle": {
+  "speed_kmh": {
+   "motorway": 60,
+   "motorway_link": 30,
+   "trunk": 40,
+   "primary": 30,
+   "secondary": 20
+  },
+  "launch_setup_time_min": 10,
+  "launchable_highways": [
+   "trunk",
+   "primary",
+   "secondary"
+  ]
+ },
+ "title": "車は県庁の 1 台だけ, 県庁の近くの 7 基が通信断（予備を使えば 9 回まで飛べる）",
+ "comm_down_sensors": [
+  "P06_2",
+  "P06_4",
+  "P06_1",
+  "P06_5",
+  "P06_6",
+  "P06_7",
+  "P06_9"
+ ]
+}
