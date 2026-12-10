@@ -66,7 +66,7 @@ def build_decision_qubo(I, T_lim, eps_total=0.3, sum_weight=0.0):
                             continue
                         vg, vf = I.flights[gi]["node"], I.flights[fi]["node"]
                         dv = I.drive(vg, vf) if vg != vf else 0.0
-                        best = min(best, LB[gi] + I.flights[gi]["dur"] + max(dv, CHARGE_MIN))
+                        best = min(best, LB[gi] + (0.0 if getattr(I, "no_wait", False) else I.flights[gi]["dur"]) + max(dv, CHARGE_MIN))
                     new[fi] = max(S1[fi, ti], best)
                 LB = new
             for fi in fl:
@@ -120,7 +120,7 @@ def build_decision_qubo(I, T_lim, eps_total=0.3, sum_weight=0.0):
             for f in prev:
                 fi, _, _, stf = var[f]
                 Ff = I.flights[fi]
-                end_f = stf + Ff["dur"]
+                end_f = stf + (0.0 if getattr(I, "no_wait", False) else Ff["dur"])   # no_wait: 車は戻りを待たない
                 for g in mem:
                     gi, _, _, stg = var[g]
                     Fg = I.flights[gi]

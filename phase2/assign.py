@@ -44,7 +44,7 @@ def slot_edges(I):
                             continue
                         vg, vf = I.flights[gi]["node"], I.flights[fi]["node"]
                         dv = I.drive(vg, vf) if vg != vf else 0.0
-                        best = min(best, LB[gi] + I.flights[gi]["dur"] + max(dv, M.CHARGE_MIN))
+                        best = min(best, LB[gi] + (0.0 if getattr(I, "no_wait", False) else I.flights[gi]["dur"]) + max(dv, M.CHARGE_MIN))
                     new[fi] = max(S1[fi], best)
                 LB = new
             bestj = {}

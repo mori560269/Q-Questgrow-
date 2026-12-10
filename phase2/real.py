@@ -256,7 +256,8 @@ def slot_lower_bound(I, return_detail=False):
                             continue
                         vg, vf = I.flights[gi]["node"], I.flights[fi]["node"]
                         dv = I.drive(vg, vf) if vg != vf else 0.0
-                        best = min(best, LB[gi] + I.flights[gi]["dur"] + max(dv, CHARGE_MIN))
+                        # no_wait（乗り換えの緩和）では車は戻りを待たないので, 前の飛行の時間は足さない
+                        best = min(best, LB[gi] + (0.0 if getattr(I, "no_wait", False) else I.flights[gi]["dur"]) + max(dv, CHARGE_MIN))
                     new[fi] = max(S1[fi], best)
                 LB = new
             ej = {}
