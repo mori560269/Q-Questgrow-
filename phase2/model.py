@@ -158,7 +158,8 @@ class Instance:
                     start = max(t, ready)
                     for j, o in zip(fl["order"], fl["offset"]):
                         rec[j] = start + o
-                    t = start + fl["dur"]
+                    # no_wait（乗り換えの効果の上限を見積もる緩和）: ドローンは別の車に降りるとみなし, 車は戻りを待たない
+                    t = start + (0.0 if getattr(self, "no_wait", False) else fl["dur"])
                     ready = t + CHARGE_MIN
                     used += 1
             return max(rec.values()), rec
